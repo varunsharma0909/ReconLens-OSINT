@@ -100,6 +100,9 @@ def init_db(app):
             columns = {row[1] for row in conn.execute("PRAGMA table_info(scans)")}
             if "owner_id" not in columns:
                 conn.execute("ALTER TABLE scans ADD COLUMN owner_id INTEGER REFERENCES users(id)")
+            if "job_id" not in columns:
+                conn.execute("ALTER TABLE scans ADD COLUMN job_id TEXT")
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_scans_job ON scans(job_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_scans_owner ON scans(owner_id, id)")
             removed = purge_old_scans(conn, app.config["RETENTION_DAYS"])
             if removed:
@@ -114,20 +117,20 @@ def purge_old_scans(conn: sqlite3.Connection, days: int) -> int:
 
 
 # ------------------------------------------------------------------ writes
-def save_scan(scan: dict, owner_id: int | None = None) -> int:
+def save_scan(scan: dict, owner_id: int | None = None, job_id: str | None = None) -> int:
     db = get_db()
     cur = db.execute(
         """INSERT INTO scans (scan_type, target, mode, status, exposure_score,
                exposure_level, "authorization", started_at, completed_at, duration_ms,
-               modules_json, recommendations_json, limitations_json, scoring_json, owner_id)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""" +
+               modules_json, recommendations_json, limitations_json, scoring_json, owner_id, job_id)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""" +
         (" RETURNING id" if current_app.config.get("DATABASE_URL") else ""),
         (
             scan["scan_type"], scan["target"], scan["mode"], scan["status"],
             scan["exposure_score"], scan["exposure_level"], scan.get("authorization"),
             scan["started_at"], scan["completed_at"], scan["duration_ms"],
             json.dumps(scan["modules"]), json.dumps(scan["recommendations"]),
-            json.dumps(scan["limitations"]), json.dumps(scan["scoring"]), owner_id,
+            json.dumps(scan["limitations"]), json.dumps(scan["scoring"]), owner_id, job_id,
         ),
     )
     scan_id = cur.fetchone()["id"] if current_app.config.get("DATABASE_URL") else cur.lastrowid
