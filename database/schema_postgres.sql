@@ -54,3 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_findings_scan ON findings(scan_id);
 CREATE INDEX IF NOT EXISTS idx_scans_started ON scans(started_at);
 CREATE INDEX IF NOT EXISTS idx_scans_owner ON scans(owner_id, id);
 CREATE INDEX IF NOT EXISTS idx_audit_time ON audit_events(created_at);
+
+-- Upgrade existing Phase 2 PostgreSQL installations without losing stored scans.
+ALTER TABLE scans ADD COLUMN IF NOT EXISTS job_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_scans_job ON scans(job_id);
