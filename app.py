@@ -18,7 +18,7 @@ from werkzeug.exceptions import HTTPException
 from config import get_config
 from database.db import init_db
 from extensions import limiter
-from routes import (auto_routes, domain_routes, email_routes, page_routes, report_routes,
+from routes import (auto_routes, domain_routes, email_routes, job_routes, page_routes, report_routes,
                     reputation_routes, scan_routes, username_routes)
 from routes.common import ApiError
 from security import init_security
@@ -90,7 +90,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     init_security(app)
 
     for module in (page_routes, scan_routes, domain_routes, username_routes,
-                   email_routes, reputation_routes, auto_routes, report_routes):
+                   email_routes, reputation_routes, auto_routes, report_routes, job_routes):
         app.register_blueprint(module.bp)
 
     @app.context_processor
