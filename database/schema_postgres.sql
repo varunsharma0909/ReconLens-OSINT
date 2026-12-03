@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS scans (
   recommendations_json TEXT,
   limitations_json TEXT,
   scoring_json TEXT,
+  job_id TEXT UNIQUE,
   owner_id BIGINT REFERENCES users(id)
 );
 CREATE TABLE IF NOT EXISTS findings (
