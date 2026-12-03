@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS scans (
     modules_json    TEXT,                      -- per-source status, timing, errors
     recommendations_json TEXT,
     limitations_json     TEXT,
-    scoring_json         TEXT
+    scoring_json         TEXT,
+    job_id               TEXT UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS findings (
