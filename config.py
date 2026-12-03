@@ -32,6 +32,9 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
     DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
     REDIS_URL = os.getenv("REDIS_URL", "").strip()
+    ASYNC_SCANS_ENABLED = _bool("ASYNC_SCANS_ENABLED", False)
+    SCAN_JOB_TIMEOUT = _int("SCAN_JOB_TIMEOUT", 180)
+    SCAN_JOB_TTL = _int("SCAN_JOB_TTL", 3600)
     TRUST_PROXY_HEADERS = _bool("TRUST_PROXY_HEADERS", False)
     RATELIMIT_STORAGE_URI = REDIS_URL or "memory://"
     RATELIMIT_STORAGE_OPTIONS = {"socket_connect_timeout": 4} if REDIS_URL else {}
