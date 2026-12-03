@@ -71,9 +71,34 @@
     try {
       const data = await api(`/api/scan/${scanType}`, {
         method: "POST", body: { target, mode, authorized: mode === "live" && authCheck.checked } });
-      Render.scan(results, data.scan);
+      let scan = data.scan;
+      if (data.job) {
+        // Background mode: poll the user-scoped job endpoint, with no raw target in URLs.
+        const progress = results.querySelector(".progress-steps");
+        if (progress) progress.append(el("small", {
+          class: "muted", text: "Queued as a background job; waiting for the worker…"
+        }));
+        const url = data.job.status_url;
+        let finished = false;
+        for (let attempt = 0; attempt < 300; attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          const state = (await api(url)).job;
+          if (state.status === "finished" && state.scan_id) {
+            scan = (await api(state.result_url)).scan;
+            finished = true;
+            break;
+          }
+          if (["failed", "stopped", "canceled"].includes(state.status)) {
+            throw new Error(state.message || "Background scan failed. Please try again.");
+          }
+          if (progress) progress.lastChild.textContent =
+            `Background scan: ${state.status.replaceAll("_", " ")}…`;
+        }
+        if (!finished) throw new Error("Job is still processing. Check Scan history later.");
+      }
+      Render.scan(results, scan);
       results.scrollIntoView({ behavior: "smooth", block: "start" });
-      toast(`Scan #${data.scan.id} saved - exposure score ${data.scan.exposure_score}.`);
+      toast(`Scan #${scan.id} saved - exposure score ${scan.exposure_score}.`);
     } catch (err) {
       results.replaceChildren();
       let msg = err.message;
