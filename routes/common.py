@@ -85,6 +85,23 @@ def handle_scan(scan_type: str, live_policy=None):
         shown = mask_email(target) if scan_type == "email" else target
         authorization = AUTH_STATEMENT.format(target=shown)
 
+    if current_app.config.get("ASYNC_SCANS_ENABLED"):
+        # Enqueue only after all synchronous validation and authorization policies.
+        if not current_app.config.get("DATABASE_URL") or not current_app.config.get("REDIS_URL"):
+            raise ApiError(503, "queue_not_configured",
+                           "Background scans require DATABASE_URL and REDIS_URL.")
+        from jobs import enqueue_scan
+        try:
+            job = enqueue_scan(scan_type, target, mode, authorization, current_user()["id"])
+        except Exception:
+            current_app.logger.exception("Unable to enqueue background scan")
+            raise ApiError(503, "queue_unavailable", "Background queue is temporarily unavailable.")
+        audit("scan_queued", f"job:{job.id}")
+        return jsonify({"ok": True, "job": {
+            "id": job.id, "status": "queued",
+            "status_url": f"/api/jobs/{job.id}",
+        }}), 202
+
     scan = run_scan(scan_type, target, mode, scan_config(), authorization)
     scan_id = save_scan(scan, owner_id=(current_user() or {}).get("id"))
     audit("scan_created", f"scan:{scan_id}")
